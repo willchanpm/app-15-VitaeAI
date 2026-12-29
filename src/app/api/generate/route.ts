@@ -89,13 +89,13 @@ CV Feedback guidance:
       // Initialize OpenAI client only when the API route is called
       const openai = getOpenAIClient();
       const completion = await openai.chat.completions.create({
-        model: 'gpt-3.5-turbo',
+        model: process.env.OPENAI_MODEL || "gpt-5.4-mini",
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
         ],
-        temperature: 0.7,
-        max_tokens: 2500,
+
+        max_completion_tokens: 2500,
       });
 
       const fullResponse = completion.choices[0].message.content || '';

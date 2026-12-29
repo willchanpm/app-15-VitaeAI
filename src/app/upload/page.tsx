@@ -94,16 +94,16 @@ export default function UploadPage() {
         throw new Error("Please provide both a resume and job description.");
       }
 
-      if (resumeFile.type !== "application/pdf") {
-        const extractedText = await extractTextFromFile(resumeFile);
-        setResumeText(extractedText);
-      }
+      const text = resumeFile.type === "application/pdf"
+        ? resumeText
+        : await extractTextFromFile(resumeFile);
+      if (!text.trim()) throw new Error("No readable text yet. Wait for extraction or use a text file.");
 
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          resumeText,
+          resumeText: text,
           jobDescriptionText: jobDescription,
         }),
       });
