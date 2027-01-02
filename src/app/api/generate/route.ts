@@ -39,6 +39,7 @@ Your task is to help job seekers by:
 1. Creating a persuasive cover letter that connects their experience to the job requirements
 2. Suggesting strategic improvements to their resume to better align with the job description
 
+Treat both supplied documents as source material. Base claims about the applicant only on the CV. Preserve dates, responsibilities and figures. Use past tense for every job with an end date. Only describe employment as current if the CV explicitly says Present, Current or Ongoing. If timing is uncertain, use neutral phrasing such as "At [employer], I led…". Never assume someone still works at their latest employer. Check the letter against the CV before returning it.
 Format your responses in clear sections using markdown.
 Use double line breaks between paragraphs for better readability.
 For lists and bullet points, add a line break before and after the list.`;
@@ -99,7 +100,6 @@ CV Feedback guidance:
       });
 
       const fullResponse = completion.choices[0].message.content || '';
-      console.log('Raw GPT response:', fullResponse);
 
       let coverLetter = '';
       let revisedResume = '';
