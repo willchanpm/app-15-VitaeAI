@@ -4,13 +4,13 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import Navbar from "../components/Navbar";
+
 import { extractTextFromFile } from "../utils/fileProcessing";
 import ReactMarkdown from "react-markdown";
 
 const PdfReaderClient = dynamic(
   () => import("@/app/components/PdfReaderClient"),
-  { ssr: false }
+  { ssr: false },
 );
 
 interface GeneratedContent {
@@ -28,6 +28,7 @@ export default function UploadPage() {
   const [generatedContent, setGeneratedContent] =
     useState<GeneratedContent | null>(null);
 
+  const [tab, setTab] = useState(0);
   const handleReset = () => {
     setResumeFile(null);
     setResumeText("");
@@ -94,10 +95,14 @@ export default function UploadPage() {
         throw new Error("Please provide both a resume and job description.");
       }
 
-      const text = resumeFile.type === "application/pdf"
-        ? resumeText
-        : await extractTextFromFile(resumeFile);
-      if (!text.trim()) throw new Error("No readable text yet. Wait for extraction or use a text file.");
+      const text =
+        resumeFile.type === "application/pdf"
+          ? resumeText
+          : await extractTextFromFile(resumeFile);
+      if (!text.trim())
+        throw new Error(
+          "No readable text yet. Wait for extraction or use a text file.",
+        );
 
       const response = await fetch("/api/generate", {
         method: "POST",
@@ -114,29 +119,30 @@ export default function UploadPage() {
       }
 
       const data = await response.json();
-      console.log("Generated content:", data);
+      setResumeText(text);
+      setTab(0);
       setGeneratedContent(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "An unexpected error occurred."
+        err instanceof Error ? err.message : "An unexpected error occurred.",
       );
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const UploadBox = () => (
+  const uploadBox = (
     <div className="w-full">
       <label className="block text-sm font-medium text-gray-700 mb-2">
-        Upload Your Resume
+        Your CV
       </label>
       <div
-        className={`relative border-2 border-dashed rounded-2xl p-8 transition-all duration-200 ${
+        className={`relative border-2 border-dashed rounded-sm focus-within:ring-2 p-8 transition-all duration-200 ${
           dragActive.resume
             ? "border-teal-500 bg-teal-50"
             : resumeFile
-            ? "border-teal-500 bg-teal-50/50"
-            : "border-gray-300 hover:border-teal-400 hover:bg-gray-50"
+              ? "border-teal-500 bg-teal-50/50"
+              : "border-gray-300 hover:border-teal-400 hover:bg-gray-50"
         }`}
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
@@ -144,6 +150,7 @@ export default function UploadPage() {
         onDrop={handleDrop}
       >
         <input
+          aria-label="Upload CV"
           type="file"
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
           onChange={handleChange}
@@ -179,123 +186,111 @@ export default function UploadPage() {
   );
 
   return (
-    <>
-      <Navbar />
-      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white pt-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto py-12">
-          <div className="bg-white/80 backdrop-blur-sm p-8 rounded-2xl shadow-xl mb-8">
-            <h1 className="text-3xl font-extrabold text-gray-900 mb-8">
-              Upload Your Documents
-            </h1>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <UploadBox />
-
-              {error && (
-                <div className="text-red-600 text-sm bg-red-50 p-4 rounded-xl border border-red-100">
-                  {error}
-                </div>
+    <main className="studio">
+      <header>
+        <b>VitaeAI</b>
+        <span>Application editor</span>
+      </header>
+      {generatedContent ? (
+        <>
+          <div className="tools">
+            <h1>Review your draft</h1>
+            <button onClick={handleReset}>Start over</button>
+          </div>
+          <nav>
+            {[
+              "Cover letter",
+              "CV feedback",
+              "Original CV",
+              "Job description",
+            ].map((l, i) => (
+              <button
+                key={i}
+                aria-pressed={tab === i}
+                onClick={() => setTab(i)}
+              >
+                {l}
+              </button>
+            ))}
+          </nav>
+          <div className="spread">
+            <article>
+              <h2>
+                {
+                  [
+                    "Cover letter",
+                    "CV feedback",
+                    "Original CV",
+                    "Job description",
+                  ][tab]
+                }
+              </h2>
+              {tab < 2 ? (
+                <ReactMarkdown>
+                  {tab === 0
+                    ? generatedContent.coverLetter
+                    : generatedContent.revisedResume.split(
+                        "[START CV FEEDBACK]",
+                      )[1] || generatedContent.revisedResume}
+                </ReactMarkdown>
+              ) : (
+                <p className="whitespace-pre-wrap">
+                  {tab === 2 ? resumeText : jobDescription}
+                </p>
               )}
-
-              <div className="w-full">
-                <label
-                  htmlFor="jobDescription"
-                  className="block text-sm font-medium text-gray-700 mb-2"
-                >
-                  Job Description
-                </label>
+            </article>
+            <aside>
+              <h2>{tab === 2 ? "Job description" : "Original CV"}</h2>
+              <p className="whitespace-pre-wrap">
+                {tab === 2 ? jobDescription : resumeText}
+              </p>
+            </aside>
+          </div>
+        </>
+      ) : (
+        <>
+          <h1>Prepare an application</h1>
+          <form onSubmit={handleSubmit}>
+            <div className="spread">
+              <article>
+                <h2>01 &nbsp; Source document</h2>
+                {uploadBox}
+                <p>
+                  Use a sample CV. Processing sends the text to an AI service.
+                </p>
+              </article>
+              <article>
+                <h2>02 &nbsp; Target role</h2>
+                <label htmlFor="jobDescription">Job description</label>
                 <textarea
                   id="jobDescription"
-                  rows={6}
-                  className="w-full px-4 py-3 text-black bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-shadow duration-200"
+                  rows={8}
+                  required
                   value={jobDescription}
                   onChange={(e) => setJobDescription(e.target.value)}
-                  placeholder="Paste the job description here..."
+                  placeholder="Paste the role and requirements here…"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-4">
-                {(resumeFile || jobDescription || generatedContent) && (
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className="px-6 py-2 rounded-xl text-gray-700 font-medium border border-gray-300 hover:bg-gray-50 transition-all duration-200"
-                  >
-                    Reset
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  disabled={
-                    isProcessing || !resumeFile || !jobDescription.trim()
-                  }
-                  className={`px-8 py-3 rounded-xl font-medium transition-all duration-200 ${
-                    isProcessing || !resumeFile || !jobDescription.trim()
-                      ? "bg-gray-400 text-white cursor-not-allowed"
-                      : "text-white bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 hover:scale-105 hover:shadow-lg"
-                  }`}
-                >
-                  {isProcessing ? (
-                    <div className="flex items-center space-x-2">
-                      <svg
-                        className="animate-spin h-5 w-5 text-white"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        ></circle>
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        ></path>
-                      </svg>
-                      <span>Processing...</span>
-                    </div>
-                  ) : (
-                    "Process Documents"
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-
-          {/* Generated Content */}
-          {generatedContent && (
-            <div className="space-y-8">
-              {/* Cover Letter Section */}
-              <div className="bg-white/80 backdrop-blur-sm p-8 rounded-2xl shadow-xl">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                  Generated Cover Letter
-                </h2>
-                <div className="prose text-black prose-headings:text-black prose-headings:font-semibold prose-p:text-black prose-p:leading-relaxed prose-p:mb-8 [&>p]:mb-8 prose-ul:text-black prose-ul:mt-4 prose-li:my-1 prose-strong:text-black prose-strong:font-semibold prose-a:text-teal-600 max-w-none space-y-8">
-                  <ReactMarkdown>{generatedContent.coverLetter}</ReactMarkdown>
-                </div>
-              </div>
-
-              {/* CV Improvement Suggestions */}
-              <div className="bg-white/80 backdrop-blur-sm p-8 rounded-2xl shadow-xl">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                  CV Improvement Suggestions
-                </h2>
-                <div className="prose text-black prose-headings:text-black prose-headings:font-semibold prose-p:text-black prose-p:leading-relaxed prose-p:mb-8 [&>p]:mb-8 prose-ul:text-black prose-ul:mt-4 prose-li:my-1 prose-strong:text-black prose-strong:font-semibold prose-a:text-teal-600 prose-ol:text-black prose-ol:mt-6 prose-ol:space-y-6 [&>ol>li]:mb-6 max-w-none space-y-8">
-                  <ReactMarkdown>
-                    {generatedContent.revisedResume.split(
-                      "[START CV FEEDBACK]"
-                    )[1] || generatedContent.revisedResume}
-                  </ReactMarkdown>
-                </div>
-              </div>
+              </article>
             </div>
-          )}
-        </div>
-      </div>
-    </>
+            {error && <p role="alert">{error}</p>}
+            <div className="tools">
+              <button
+                type="button"
+                disabled={isProcessing}
+                onClick={handleReset}
+              >
+                Reset
+              </button>
+              <button
+                type="submit"
+                disabled={isProcessing || !resumeFile || !jobDescription.trim()}
+              >
+                {isProcessing ? "Preparing draft…" : "Process documents →"}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
+    </main>
   );
 }
