@@ -18,6 +18,12 @@ interface GeneratedContent {
   revisedResume: string;
 }
 
+const sampleCV =
+  "Alex Rivera\nalex.rivera@example.invalid · Brisbane, Australia\n\nProduct Manager · Orchard Lane Retail · 2022–2025\nLed a checkout team of six engineers and a designer. Interviewed 24 shoppers about payment friction and tested a shorter checkout. Increased completed orders by 18% over two quarters.\nBuilt a weekly SQL dashboard to track conversion, refunds and repeat orders.\n\nAssociate Product Manager · Creekside Goods · 2020–2022\nWorked with customer support to redesign order tracking. Reduced delivery enquiries by 12% in six months.\n\nSkills\nSQL, customer interviews, A/B testing, product analytics and roadmapping";
+function sampleFile() {
+  return new File([sampleCV], "Alex-Rivera-CV.txt", { type: "text/plain" });
+}
+
 export default function UploadPage() {
   const [dragActive, setDragActive] = useState({ resume: false });
   const [resumeFile, setResumeFile] = useState<File | null>(null);
@@ -29,6 +35,15 @@ export default function UploadPage() {
     useState<GeneratedContent | null>(null);
 
   const [tab, setTab] = useState(0);
+  function loadSample() {
+    setResumeFile(sampleFile());
+    setResumeText(sampleCV);
+    setError(null);
+    if (!jobDescription.trim())
+      setJobDescription(
+        "Product Manager, online retail. Lead a cross-functional team to improve checkout conversion. Use customer interviews, SQL and controlled experiments to identify friction and measure results. Work with support and design to improve the post-purchase experience.",
+      );
+  }
   const handleReset = () => {
     setResumeFile(null);
     setResumeText("");
@@ -150,6 +165,8 @@ export default function UploadPage() {
         onDrop={handleDrop}
       >
         <input
+          key={resumeFile?.name ?? "empty"}
+          disabled={isProcessing}
           aria-label="Upload CV"
           type="file"
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
@@ -254,10 +271,19 @@ export default function UploadPage() {
             <div className="spread">
               <article>
                 <h2>01 &nbsp; Source document</h2>
+                {!resumeFile && (
+                  <button type="button" className="tryCV" onClick={loadSample}>
+                    Use sample CV
+                  </button>
+                )}
                 {uploadBox}
-                <p>
-                  Use a sample CV. Processing sends the text to an AI service.
-                </p>
+                {resumeText === sampleCV && (
+                  <details>
+                    <summary>Read sample CV</summary>
+                    <p className="whitespace-pre-wrap">{sampleCV}</p>
+                  </details>
+                )}
+                <p>Processing sends the CV and role to an AI service.</p>
               </article>
               <article>
                 <h2>02 &nbsp; Target role</h2>

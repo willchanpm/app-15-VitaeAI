@@ -158,3 +158,18 @@ body {
     white-space: nowrap;
   }
 }
+
+.studio .tryCV {
+  width: 100%;
+  margin: 0 0 12px;
+  border: 1px solid #07584f;
+  background: #e2f1e8;
+}
+.studio .tryCV:hover {
+  background: #c9e6d6;
+}
+.studio summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: #07584f;
+}
